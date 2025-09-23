@@ -3,54 +3,101 @@ import pandas as pd
 import time
 from views import View
 
+
 class ManterServicoUI:
 
+    @staticmethod
     def main():
-        st.header("Cadastro de Clientes")
-        tab1, tab2, tab3, tab4 = st.tabs(["Listar", "Inserir","Atualizar", "Excluir"])
-        with tab1: ManterClienteUI.listar()
-        with tab2: ManterClienteUI.inserir()
-        with tab3: ManterClienteUI.atualizar()
-        with tab4: ManterClienteUI.excluir()
+        st.header("Cadastro de Serviços")
+        tab1, tab2, tab3, tab4 = st.tabs(["Listar", "Inserir", "Atualizar", "Excluir"])
 
+        with tab1:
+            ManterServicoUI.listar()
+        with tab2:
+            ManterServicoUI.inserir()
+        with tab3:
+            ManterServicoUI.atualizar()
+        with tab4:
+            ManterServicoUI.excluir()
+
+    @staticmethod
     def listar():
-        clientes = View.cliente_listar()
-        if len(clientes) == 0: st.write("Nenhum cliente cadastrado")
-        else:
-            list_dic = []
-            for obj in clientes: list_dic.append(obj.to_json())
-            df = pd.DataFrame(list_dic)
-            st.dataframe(df)    
+        servicos = View.servico_listar()
 
+        if not servicos:
+            st.info("Nenhum serviço cadastrado.")
+            return
+
+        dados = [s.to_json() for s in servicos]
+        df = pd.DataFrame(dados)
+        st.dataframe(df)
+
+    @staticmethod
     def inserir():
-        nome = st.text_input("Informe o nome")
-        email = st.text_input("Informe o e-mail")
-        fone = st.text_input("Informe o fone")
+        descricao = st.text_input("Informe a Descrição")
+        valor = st.text_input("Informe o Valor (ex: 99,99)")
+
         if st.button("Inserir"):
-            View.cliente_inserir(nome, email, fone)
-            st.success("Cliente inserido com sucesso")
-            time.sleep(2)
-            st.rerun()
+            if not descricao or not valor:
+                st.error("Por favor, preencha todos os campos.")
+                return
 
+            try:
+                valor_float = float(valor.replace(",", "."))
+                View.servico_inserir(descricao, valor_float)
+                st.success("Serviço inserido com sucesso.")
+                time.sleep(1.5)
+                st.rerun()
+            except ValueError:
+                st.error("Valor inválido. Use um número no formato 99,99.")
+
+    @staticmethod
     def atualizar():
-        clientes = View.cliente_listar()
-        if len(clientes) == 0: st.write("Nenhum cliente cadastrado")
-        else:
-            op = st.selectbox("Atualização de Clientes", clientes)
-            nome = st.text_input("Novo nome", op.get_nome())
-            email = st.text_input("Novo e-mail", op.get_email())
-            fone = st.text_input("Novo fone", op.get_fone())
-            if st.button("Atualizar"):
-                id= op.get_id()
-                View.cliente_atualizar(id, nome, email, fone)
-                st.success("Cliente atualizado com sucesso")
+        servicos = View.servico_listar()
 
+        if not servicos:
+            st.info("Nenhum serviço cadastrado.")
+            return
+
+        servico = st.selectbox(
+            "Selecione o serviço para atualizar",
+            servicos,
+            format_func=lambda s: f"{s.get_id()} - {s.get_descricao()}"
+        )
+
+        nova_descricao = st.text_input("Nova descrição", servico.get_descricao())
+        novo_valor = st.text_input("Novo valor", str(servico.get_valor()).replace(".", ","))
+
+        if st.button("Atualizar"):
+            if not nova_descricao or not novo_valor:
+                st.error("Todos os campos devem ser preenchidos.")
+                return
+
+            try:
+                valor_float = float(novo_valor.replace(",", "."))
+                View.servico_atualizar(servico.get_id(), nova_descricao, valor_float)
+                st.success("Serviço atualizado com sucesso.")
+                time.sleep(1.5)
+                st.rerun()
+            except ValueError:
+                st.error("Valor inválido. Use um número no formato 99,99.")
+
+    @staticmethod
     def excluir():
-        clientes = View.cliente_listar()
-        if len(clientes) == 0: st.write("Nenhum cliente cadastrado")
-        else:
-            op = st.selectbox("Exclusão de Clientes", clientes)
-            if st.button("Excluir"):
-                id = op.get_id()
-                View.cliente_excluir(id)
-                st.success("Cliente excluído com sucesso")        
+        servicos = View.servico_listar()
+
+        if not servicos:
+            st.info("Nenhum serviço cadastrado.")
+            return
+
+        servico = st.selectbox(
+            "Selecione o serviço para excluir",
+            servicos,
+            format_func=lambda s: f"{s.get_id()} - {s.get_descricao()}"
+        )
+
+        if st.button("Excluir"):
+            View.servico_excluir(servico.get_id())
+            st.success("Serviço excluído com sucesso.")
+            time.sleep(1.5)
+            st.rerun()
